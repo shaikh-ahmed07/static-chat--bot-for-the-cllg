@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Lords Institute AI Bot</title>
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  body {
+    font-family: 'Inter', 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .chat-container {
+    width: 100%;
+    max-width: 900px;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(10px);
+    border-radius: 24px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    height: 85vh;
+    max-height: 700px;
+  }
+
+  .chat-header {
+    background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+    padding: 25px 30px;
+    color: white;
+    text-align: center;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+  }
+
+  .chat-header h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .bot-icon {
+    font-size: 2.5rem;
+    animation: float 3s ease-in-out infinite;
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-10px); }
+  }
+
+  .chat-header h3 {
+    font-size: 1rem;
+    font-weight: 400;
+    opacity: 0.95;
+    line-height: 1.4;
+  }
+
+  .chat-box {
+    flex: 1;
+    overflow-y: auto;
+    padding: 25px;
+    background: #f8f9fa;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+  }
+
+  .chat-box::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  .chat-box::-webkit-scrollbar-track {
+    background: #e9ecef;
+  }
+
+  .chat-box::-webkit-scrollbar-thumb {
+    background: #adb5bd;
+    border-radius: 10px;
+  }
+
+  .message {
+    max-width: 75%;
+    padding: 14px 18px;
+    border-radius: 18px;
+    word-wrap: break-word;
+    opacity: 0;
+    animation: fadeSlideIn 0.4s forwards ease-out;
+    line-height: 1.5;
+    font-size: 0.95rem;
+  }
+
+  .user {
+    align-self: flex-end;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-bottom-right-radius: 4px;
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+  }
+
+  .bot {
+    align-self: flex-start;
+    background: white;
+    color: #2d3748;
+    border-bottom-left-radius: 4px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    border-left: 3px solid #667eea;
+  }
+
+  .typing-indicator {
+    align-self: flex-start;
+    background: white;
+    padding: 14px 18px;
+    border-radius: 18px;
+    border-bottom-left-radius: 4px;
+    display: flex;
+    gap: 6px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  }
+
+  .typing-indicator span {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #667eea;
+    animation: typing 1.4s infinite;
+  }
+
+  .typing-indicator span:nth-child(2) {
+    animation-delay: 0.2s;
+  }
+
+  .typing-indicator span:nth-child(3) {
+    animation-delay: 0.4s;
+  }
+
+  @keyframes typing {
+    0%, 60%, 100% {
+      transform: translateY(0);
+      opacity: 0.7;
+    }
+    30% {
+      transform: translateY(-10px);
+      opacity: 1;
+    }
+  }
+
+  @keyframes fadeSlideIn {
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .input-container {
+    padding: 20px 25px;
+    background: white;
+    border-top: 1px solid #e9ecef;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+
+  #user-input {
+    flex: 1;
+    padding: 14px 20px;
+    font-size: 0.95rem;
+    border: 2px solid #e9ecef;
+    border-radius: 25px;
+    outline: none;
+    transition: all 0.3s ease;
+    font-family: inherit;
+  }
+
+  #user-input:focus {
+    border-color: #667eea;
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+  }
+
+  #send-btn {
+    padding: 14px 28px;
+    font-size: 0.95rem;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    border-radius: 25px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-weight: 600;
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+  }
+
+  #send-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+  }
+
+  #send-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .suggestions-container {
+    padding: 15px 25px 20px;
+    background: white;
+    border-top: 1px solid #e9ecef;
+  }
+
+  .suggestions-label {
+    font-weight: 600;
+    color: #667eea;
+    margin-bottom: 12px;
+    font-size: 0.9rem;
+    display: block;
+  }
+
+  .suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .suggestion-btn {
+    background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+    border: 1.5px solid #667eea;
+    border-radius: 20px;
+    color: #667eea;
+    padding: 8px 16px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    font-weight: 500;
+  }
+
+  .suggestion-btn:hover {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+  }
+
+  .welcome-message {
+    text-align: center;
+    padding: 40px 20px;
+    color: #6c757d;
+  }
+
+  .welcome-message h2 {
+    color: #667eea;
+    margin-bottom: 10px;
+    font-size: 1.5rem;
+  }
+
+  .welcome-message p {
+    font-size: 0.95rem;
+    line-height: 1.6;
+  }
+
+  @media (max-width: 768px) {
+    .chat-container {
+      height: 90vh;
+      border-radius: 0;
+    }
+
+    .chat-header h1 {
+      font-size: 1.5rem;
+    }
+
+    .chat-header h3 {
+      font-size: 0.85rem;
+    }
+
+    .message {
+      max-width: 85%;
+      font-size: 0.9rem;
+    }
+
+    #send-btn {
+      padding: 14px 20px;
+    }
+  }
+</style>
+</head>
+<body>
+  <div class="chat-container">
+    <div class="chat-header">
+      <h1><span class="bot-icon">🤖</span> AI Bot</h1>
+      <h3>Lords Institute of Engineering and Technology, Hyderabad</h3>
+    </div>
+
+    <div class="chat-box" id="chat-box">
+      <div class="welcome-message">
+        <h2>Welcome to Lords Institute! 👋</h2>
+        <p>Ask me anything about our courses, facilities, events, placements, and more.</p>
+      </div>
+    </div>
+
+    <div class="suggestions-container" id="suggestions-container">
+      <span class="suggestions-label">Quick questions:</span>
+      <div class="suggestions" id="suggestions"></div>
+    </div>
+
+    <div class="input-container">
+      <input
+        type="text"
+        id="user-input"
+        placeholder="Type your message..."
+        autocomplete="off"
+      />
+      <button id="send-btn">Send</button>
+    </div>
+  </div>
+
+<script>
+  const qaData = {
+    "college history": "Lords Institute of Engineering and Technology (LIET) was established in 2002. It is an Autonomous Engineering College affiliated to Osmania University, recognized by AICTE, and accredited with NAAC A Grade and NBA accreditation. The college code is LRDS.",
+    "library timings": "The Central Library is one of the biggest in Hyderabad with over 9,917 titles, 38,472 volumes, 6,225 E-Books, 8,000 science e-Journals, 17,900 engineering e-Journals, 135 print journals, and 1,618 CDs. It provides access to EBSCO and other premium databases.",
+    "location": "Lords Institute is located at Survey No. 32, Near Police Academy, Appa Junction, Himayath Sagar, Hyderabad - 500091, Telangana. It is about 11 km from Mehdipatnam.",
+    "contact info": "Contact us at +91-6309012442/43/45/46 or +91-9849519365. For admissions, contact the Corporate Office. Email: Visit www.lords.ac.in for more details.",
+    "courses offered": "We offer undergraduate B.Tech programs in Computer Science, Electronics & Communication, Electrical, Mechanical, and Civil Engineering. Postgraduate M.Tech and MBA programs are also available. The B.Tech CSE fees is approximately ₹93,000 per year.",
+    "placements": "For the 2024 batch, around 457 students were placed. The highest package offered was ₹7.10 LPA, average package was ₹3-4 LPA, and lowest was ₹2.40 LPA. Top recruiters include TCS, Infosys, Capgemini, Wipro, Hexaware, Planet Park, Byjus, Jaro Education, and Moschip.",
+    "placements process": "The Training & Placement cell facilitates both placements and internships, especially in IT/software roles. The process includes resume shortlisting, technical tests, group discussions, and HR interviews. Roles offered range from software engineer to associate positions.",
+    "library resources": "Our digital library has subscriptions to IEEE, Springer, Elsevier, EBSCO, and other international journals. We have 8,000 science e-Journals and 17,900 engineering e-Journals available for students.",
+    "facilities": "The college has food courts, canteen, dispensary with doctor on call facility, tie-ups with nearby hospitals for emergencies, and comprehensive sports facilities.",
+    "accreditation": "Lords Institute is UGC Autonomous, affiliated to Osmania University, AICTE approved, NBA and NAAC A Grade accredited, and has NIRF Innovation Ranking. It is also a Muslim Minority institution.",
+    "nss activities": "Lords Institute has an active chapter of the National Service Scheme (NSS) under the Ministry of Youth Affairs and Sports, promoting community service and social responsibility.",
+    "departments": "Departments include Computer Science Engineering, Electronics & Communication Engineering, Electrical Engineering, Mechanical Engineering, Civil Engineering, and Management (MBA).",
+    "admission process": "Admissions are through TGAPCET/EAPCET for B.Tech, PGECET for M.Tech, and ICET for MBA. Visit the official website www.lords.ac.in for application forms and detailed admission procedures.",
+    "hostel facilities": "Separate hostels are available for boys and girls with hygienic mess facilities and recreational amenities.",
+    "sports facilities": "The college offers well-equipped facilities for various sports including cricket, football, basketball, volleyball, badminton, and other indoor and outdoor games.",
+    "canteen": "The college has food courts and a canteen offering a variety of cuisines to cater to diverse student preferences.",
+    "medical facilities": "There is a dispensary with doctor on call facility for any medical treatment, along with tie-ups with nearby hospitals for emergency situations.",
+    "transport": "College transportation facilities are available connecting various parts of Hyderabad to make commuting easier for students.",
+    "website": "Visit our official website at www.lords.ac.in for the latest updates, admission details, course information, and more.",
+    "affiliation": "Lords Institute is affiliated to Osmania University, Hyderabad and is an Autonomous Engineering College with UGC recognition.",
+    "code": "The EAPCET/TGAPCET college code is LRDS. Use this code during counseling for admissions."
+  };
+
+  const suggestions = [
+    "college history", "location", "courses offered", "placements",
+    "contact info", "library resources", "admission process", "departments",
+    "hostel facilities", "sports facilities", "accreditation", "transport",
+    "facilities", "placements process", "nss activities", "website",
+    "canteen", "medical facilities", "affiliation", "code"
+  ];
+
+  const input = document.getElementById("user-input");
+  const sendBtn = document.getElementById("send-btn");
+  const chatBox = document.getElementById("chat-box");
+  const suggestionsBox = document.getElementById("suggestions");
+
+  function initSuggestions() {
+    const randomSuggestions = suggestions.sort(() => 0.5 - Math.random()).slice(0, 6);
+    showSuggestions(randomSuggestions);
+  }
+
+  function findBestAnswer(userInput) {
+    userInput = userInput.toLowerCase().trim();
+    
+    const greetings = ["hello", "hi", "hey", "good morning", "good afternoon", "good evening"];
+    if (greetings.some(greet => userInput.includes(greet))) {
+      return "Hello! Welcome to Lords Institute of Engineering and Technology (LIET) — an Autonomous Engineering College established in 2002, affiliated to Osmania University with NAAC A Grade and NBA accreditation. We're located near Police Academy, Himayath Sagar, Hyderabad. Feel free to ask me about our courses, placements, facilities, and much more!";
+    }
+
+    for (const [key, value] of Object.entries(qaData)) {
+      const keywords = key.split(" ");
+      if (keywords.every(word => userInput.includes(word))) {
+        return value;
+      }
+    }
+
+    return "Sorry, I didn't understand. Please ask about Lords Institute of Engineering and Technology Hyderabad, or try one of the suggested questions below.";
+  }
+
+  function appendMessage(sender, text) {
+    const welcomeMsg = chatBox.querySelector('.welcome-message');
+    if (welcomeMsg) welcomeMsg.remove();
+
+    const div = document.createElement("div");
+    div.classList.add("message", sender);
+    div.textContent = text;
+    chatBox.appendChild(div);
+    scrollChatToBottom();
+  }
+
+  function showTypingIndicator() {
+    const div = document.createElement("div");
+    div.classList.add("typing-indicator");
+    div.id = "typing-indicator";
+    div.innerHTML = "<span></span><span></span><span></span>";
+    chatBox.appendChild(div);
+    scrollChatToBottom();
+  }
+
+  function removeTypingIndicator() {
+    const indicator = document.getElementById("typing-indicator");
+    if (indicator) indicator.remove();
+  }
+
+  async function sendMessage(message = null) {
+    if (message === null) {
+      message = input.value.trim();
+    }
+    if (!message) return;
+
+    appendMessage("user", message);
+    input.value = "";
+    input.disabled = true;
+    sendBtn.disabled = true;
+
+    showTypingIndicator();
+
+    setTimeout(() => {
+      removeTypingIndicator();
+      const answer = findBestAnswer(message);
+      appendMessage("bot", answer);
+      
+      const newSuggestions = suggestions.sort(() => 0.5 - Math.random()).slice(0, 6);
+      showSuggestions(newSuggestions);
+      
+      input.disabled = false;
+      sendBtn.disabled = false;
+      input.focus();
+    }, 800);
+  }
+
+  function showSuggestions(suggestionList) {
+    suggestionsBox.innerHTML = "";
+    suggestionList.forEach(q => {
+      const btn = document.createElement("button");
+      btn.textContent = q;
+      btn.classList.add("suggestion-btn");
+      btn.addEventListener("click", () => sendMessage(q));
+      suggestionsBox.appendChild(btn);
+    });
+  }
+
+  function scrollChatToBottom() {
+    chatBox.scrollTo({ top: chatBox.scrollHeight, behavior: "smooth" });
+  }
+
+  sendBtn.addEventListener("click", () => sendMessage());
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      sendMessage();
+    }
+  });
+
+  initSuggestions();
+  input.focus();
+</script>
+</body>
+</html>
